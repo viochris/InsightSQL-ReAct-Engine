@@ -176,7 +176,7 @@ if st.session_state.google_api_key:
     # This prevents unnecessary re-initialization on every app rerun, saving resources.
     if st.session_state.llm is None:
         st.session_state.llm = ChatGoogleGenerativeAI(
-            model="gemini-2.5-flash", 
+            model="gemini-3.5-flash", 
             google_api_key=st.session_state.google_api_key,
             # Set temperature to 0.3 to ensure the model outputs are deterministic and precise,
             # which is critical for generating accurate SQL queries.
