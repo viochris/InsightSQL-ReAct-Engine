@@ -13,7 +13,7 @@ from function import init_state, change_on_api_key, reset_state, reset_chat_disp
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain_community.tools import DuckDuckGoSearchRun
 from langchain.memory import ConversationSummaryMemory
-from langchain import hub
+from langsmith import Client as LangSmithClient
 
 # Initialize session state variables (messages, llm, toolkit) immediately 
 # to prevent errors during app re-runs
@@ -261,7 +261,10 @@ if "agent_executor" not in st.session_state \
             # 2. LOAD BASE PROMPT TEMPLATE
             # Pull the industry-standard ReAct structure from LangChain Hub.
             # This ensures the agent adheres to the Thought -> Action -> Observation pattern.
-            prompt = hub.pull("hwchase17/react-chat")
+            prompt = LangSmithClient().pull_prompt(
+                "hwchase17/react-chat",
+                dangerously_pull_public_prompt=True
+            )
 
             # 3. DEFINE SYSTEM INSTRUCTIONS & PERSONA
             # Custom prompt engineering to enforce strict SQL generation rules and 
