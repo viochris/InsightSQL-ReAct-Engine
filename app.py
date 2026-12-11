@@ -187,6 +187,10 @@ else:
 if connect and st.session_state.llm is not None:
     if st.session_state.toolkit is None:
         try:
+            # Verify that the local SQLite database file exists before connecting
+            if not os.path.exists("dresses.db"):
+                raise FileNotFoundError("dresses.db was not found in the project folder.")
+            
             # Establish read-only connection to the local SQLite database
             db = SQLDatabase.from_uri("sqlite:///file:dresses.db?mode=ro&uri=true")
 
