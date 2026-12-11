@@ -1,6 +1,9 @@
 # ==============================================================================
 # 0. REQUIRED LIBRARIES & DEPENDENCIES
 # ==============================================================================
+# Standard library utility for file path validation
+import os
+
 # Core web framework
 import streamlit as st
 
