@@ -136,11 +136,11 @@ with st.sidebar:
         A: Since this is a specialized prototype, the database is currently linked via code. To use your own data:
         1. **Prepare your file:** Ensure you have a valid SQLite database file (e.g., `my_data.db`).
         2. **Upload:** Place the file in the **same root directory** as `app.py`.
-        3. **Modify Code:** Open `app.py` and locate the connection setup (approx. **Line 185**).
+        3. **Modify Code:** Open `app.py` and locate the connection setup (`SQLDatabase.from_uri`).
         4. **Update URI:** Change the code from:  
-           `db = SQLDatabase.from_uri("sqlite:///dresses.db")`  
+           `db = SQLDatabase.from_uri("sqlite:///file:dresses.db?mode=ro&uri=true")`  
            to:  
-           `db = SQLDatabase.from_uri("sqlite:///YOUR_FILENAME.db")`
+           `db = SQLDatabase.from_uri("sqlite:///file:YOUR_FILENAME.db?mode=ro&uri=true")`
 
         **Q: Why does it take a few seconds to respond?**  
         A: Unlike basic chatbots, this is a **Reasoning Engine (ReAct)**. It performs multiple steps: *Thinking* (planning), *Acting* (querying SQL), and *Observing* (analyzing results) before answering. This ensures accuracy over speed.
@@ -187,8 +187,8 @@ else:
 if connect and st.session_state.llm is not None:
     if st.session_state.toolkit is None:
         try:
-            # Establish connection to the local SQLite database
-            db = SQLDatabase.from_uri("sqlite:///dresses.db")
+            # Establish read-only connection to the local SQLite database
+            db = SQLDatabase.from_uri("sqlite:///file:dresses.db?mode=ro&uri=true")
 
             # Build the SQL toolkit for schema inspection and query execution
             st.session_state.toolkit = SQLDatabaseToolkit(db=db, llm=st.session_state.llm)
@@ -209,8 +209,7 @@ if connect and st.session_state.llm is not None:
             
             # Handle all other unexpected connection errors
             else:
-                error_msg = f"❌ Connection Failed: {str(e)}"
-                st.error(error_msg, icon="🚨")
+                st.error(f"❌ Connection Failed: {str(e)}", icon="🚨")
     else:
         st.toast("⚡ System is already active. Ready to query!", icon="🤖")
 
@@ -342,7 +341,7 @@ if prompt_text := st.chat_input("Ask a question about your data..."):
     elif st.session_state.toolkit is None:
         st.warning("⚠️ Database Toolkit is missing. Please click 'Connect to Database'.", icon="🔌")
         
-    elif not st.session_state.agent_executor:
+    elif not st.session_state.get("agent_executor"):
         st.warning("⚠️ Agent is not initialized. Please reload the connection.", icon="🤖")
 
     else:
@@ -391,5 +390,4 @@ if prompt_text := st.chat_input("Ask a question about your data..."):
 
                 # Handle all other unexpected runtime errors
                 else:
-                    error_msg = f"❌ An error occurred: {str(e)}"
-                    st.error(error_msg, icon="🚨")
+                    st.error(f"❌ An error occurred: {str(e)}", icon="🚨")
