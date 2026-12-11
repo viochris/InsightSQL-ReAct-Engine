@@ -271,7 +271,7 @@ The page uses a centered layout with the sidebar expanded. The browser tab is ti
     streamlit run app.py
     ```
 
-> ℹ️ **Note:** `requirements.txt` lists six packages. Five are pinned to exact versions: `streamlit` (1.52.2), `langchain` (0.3.27), `langchain-community` (0.3.30), `langchain-google-genai` (2.1.12), and `sqlalchemy` (2.0.45). The sixth, `langsmith`, has no version pinned, and the app imports it directly to download the prompt template from LangChain Hub. Keep the pinned versions, because the app uses LangChain classes that newer major versions may move or remove. The database path is relative, so start the app from the project folder. `app.py` imports its helpers from `function.py`, so keep both files in the same folder.
+> ℹ️ **Note:** `requirements.txt` lists six packages. All are pinned to exact versions: `streamlit` (1.52.2), `langchain` (0.3.27), `langsmith` (0.16.12), `langchain-community` (0.3.30), `langchain-google-genai` (2.1.12), and `sqlalchemy` (2.0.45). The app imports `langsmith` directly to download the prompt template from LangChain Hub. Keep the pinned versions, because the app uses LangChain classes that newer major versions may move or remove. The database path is relative, so start the app from the project folder. `app.py` imports its helpers from `function.py`, so keep both files in the same folder.
 
 > 💡 **Tip:** A virtual environment is recommended to avoid dependency conflicts (`python -m venv venv`, then activate it before running `pip install`).
 
