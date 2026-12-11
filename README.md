@@ -6,6 +6,7 @@
 ![Google Gemini](https://img.shields.io/badge/Gemini%203.5%20Flash-8E75B2?logo=google&logoColor=white)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-Active-success)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://insightsql-react-engine.streamlit.app/)
 
 ## 📌 Overview
 **InsightSQL** is an advanced AI Data Assistant powered by Google's **Gemini 3.5 Flash** and built on the **ReAct (Reasoning + Acting)** architecture.
@@ -15,6 +16,8 @@ It connects to a SQLite database, lets the user ask questions in natural languag
 SQL (Structured Query Language) is the language that databases understand. Normally, getting an answer out of a database means knowing the names of the tables and columns and writing a query in exactly the right syntax. InsightSQL puts an **AI agent** between the user and the database. An agent is a language model that can use tools. Here the tools let it look at the database, run queries, and read the results, and the model decides which tool to use at each step.
 
 This is the **ReAct Agent Engine** version of the project, the upgrade of the Basic SQL Agent ([InsightSQL-Simple](https://github.com/viochris/InsightSQL-Simple)). Compared with the basic version, it builds the agent itself with `create_react_agent` and a custom prompt, it **remembers the conversation** through a summary memory, it enforces the **answer language** with a prompt rule, and it has two separate reset buttons.
+
+> 🔗 **Try it live:** [InsightSQL ReAct Agent Engine on Streamlit Cloud](https://insightsql-react-engine.streamlit.app/). You will need your own Google Gemini API key.
 
 ### ✨ At a Glance
 * 💬 **Ask in plain language.** Type a question about your data, and the agent writes and runs the SQL for you.
@@ -68,7 +71,7 @@ The model is `gemini-3.5-flash` with a temperature of `0.3`. Temperature control
     * `🔄 Full System Reset`: Clears the chat, wipes the memory, and removes the model, the database toolkit, and the agent. The API key stays in its field, so the model is created again automatically, but **Connect to Database** must be clicked again.
 * **API Key Protection:** Entering a different API key does the same wipe as a full reset, so everything is created again with the new key.
 * **Singleton Pattern:** The model, the toolkit, the memory, and the agent are created once per session and reused.
-* **Read-Only Connection:** The connection address `sqlite:///file:dresses.db?mode=ro&uri=true` opens the database in read-only mode. Together with the prompt rule, this means that statements that change data are refused by SQLite itself.
+* **Read-Only Connection:** The connection address `sqlite:///file:dresses.db?mode=ro&uri=true` opens the database in read-only mode. Together with the prompt rule, this means that statements that change data are refused by SQLite itself. Before connecting, the app also checks that the database file exists, so a wrong filename produces a clear message and not an empty database.
 
 ### 👁️ Transparent Reasoning (Glass Box AI)
 * **Streamlit Callback Handler:** The UI shows each tool call of the agent as a card while it works.
@@ -79,7 +82,7 @@ The model is `gemini-3.5-flash` with a temperature of `0.3`. Temperature control
 
 ### 🛡️ Robust Error Handling
 Errors are caught in three places, and each shows a friendly message instead of a crash:
-* **While connecting to the database:** an invalid database address, an operational error such as a missing or unreadable file (the read-only mode does not create a new file), or any other connection failure.
+* **While connecting to the database:** a missing database file (checked first, with the message "dresses.db was not found in the project folder"), an invalid database address, an operational error such as an unreadable file, or any other connection failure.
 * **While creating the agent:** an exceeded API quota, an invalid API key, a network problem while downloading the prompt from LangChain Hub, a toolkit or database path problem, or any other failure, which is shown together with its technical details.
 * **While answering a question:** an exceeded API quota, an invalid API key, a parsing error, a database error, or any other error, which is shown together with its technical details.
 * **How errors are recognized:** The app looks for key words in the error message (for example "429", "api_key", "hub", or "parsing"). An error whose message does not contain one of these words is shown with its technical details.
@@ -150,7 +153,7 @@ The goal is to make the agent's work visible and its behavior controllable. The 
 | :--- | :--- | :--- |
 | **Frontend & state** | Streamlit (`st.session_state`, sidebar, chat UI, expanders, toasts) | Page layout, API key and language inputs, buttons, chat display, and the in-session storage for messages, the model, the toolkit, the memory, and the agent |
 | **LLM** | `ChatGoogleGenerativeAI` with `gemini-3.5-flash` | Writes the reasoning steps, the SQL queries, the memory summaries, and the final answer |
-| **Database access** | `SQLDatabase` over SQLAlchemy, with SQLite | Opens `dresses.db` in read-only mode, reads its structure, and runs queries |
+| **Database access** | `SQLDatabase` over SQLAlchemy, with SQLite | Checks that `dresses.db` exists, opens it in read-only mode, reads its structure, and runs queries |
 | **Toolkit** | `SQLDatabaseToolkit` | Provides the tools: list tables, read schema, run a query, and check a query |
 | **Prompt** | LangSmith `Client().pull_prompt` and a custom prefix | Downloads the base ReAct chat prompt and puts the analyst rules and the language rule in front of it |
 | **Agent** | `create_react_agent` and `AgentExecutor` | Runs the thought, action, observation loop with memory and parsing error recovery |
@@ -170,7 +173,7 @@ The goal is to make the agent's work visible and its behavior controllable. The 
 ### 🔎 The Workflow in Detail
 **Preparing the system**
 1.  **Model.** As soon as an API key is entered, the app creates the `gemini-3.5-flash` model once and shows a toast that the AI engine is ready. Until a key exists, a warning asks for it.
-2.  **Connection.** When the user clicks **Connect to Database**, the app opens `sqlite:///dresses.db` and builds the `SQLDatabaseToolkit`. A toast confirms the connection. If the system is already connected, a toast says so. If the key is missing, a toast asks for it.
+2.  **Connection.** When the user clicks **Connect to Database**, the app first checks that `dresses.db` exists, then opens it in read-only mode and builds the `SQLDatabaseToolkit`. A toast confirms the connection. If the system is already connected, a toast says so. If the key is missing, a toast asks for it.
 3.  **Memory.** Once the model exists, the app creates the summary memory once.
 4.  **Agent.** Once both the model and the toolkit exist, the app takes the tools from the toolkit, downloads the base prompt from LangChain Hub, puts the analyst rules and the selected language in front of it, and creates the ReAct agent with the memory and `handle_parsing_errors=True`.
 
@@ -187,7 +190,7 @@ The goal is to make the agent's work visible and its behavior controllable. The 
 flowchart TD
     A["User enters Google API Key and selects the answer language"] --> B["Gemini 3.5 Flash model and summary memory are created"]
     B --> C["Click Connect to Database"]
-    C --> D["Open sqlite:///dresses.db and build the SQL toolkit"]
+    C --> D["Check that dresses.db exists, open it read-only, and build the SQL toolkit"]
     D --> E["Download react-chat prompt, add analyst rules and language rule"]
     E --> F["Create ReAct agent with memory and parsing error recovery"]
     F --> G["User asks a question in the chat"]
@@ -252,10 +255,13 @@ The page uses a centered layout with the sidebar expanded. The browser tab is ti
 
 3.  **Setup Your Database**
     * Place your SQLite file (e.g., `dresses.db`) in the project root folder.
-    * **Crucial:** If your file is named differently, open `app.py` and modify the connection URI at line 191:
+    * **Crucial:** If your file is named differently, open `app.py` and change the filename in the connection setup (`SQLDatabase.from_uri`, around line 198). The filename appears twice, in the existence check and in the connection address:
 
     ```python
-    # Change 'dresses.db' to your actual filename.
+    # Change 'dresses.db' to your actual filename (in both places).
+    if not os.path.exists("your_database_name.db"):
+        raise FileNotFoundError("your_database_name.db was not found in the project folder.")
+
     # Keep "mode=ro&uri=true" so that the database is opened read-only.
     db = SQLDatabase.from_uri("sqlite:///file:your_database_name.db?mode=ro&uri=true")
     ```
@@ -265,7 +271,7 @@ The page uses a centered layout with the sidebar expanded. The browser tab is ti
     streamlit run app.py
     ```
 
-> ℹ️ **Note:** `requirements.txt` lists six packages: `streamlit` (1.52.2), `langchain` (0.3.27), `langchain-community` (0.3.30), `langchain-google-genai` (2.1.12), `sqlalchemy` (2.0.45), and `langsmith`, which the app imports directly to download the prompt template from LangChain Hub. Keep the pinned versions, because the app uses LangChain classes that newer major versions may move or remove. The database path is relative, so start the app from the project folder. `app.py` imports its helpers from `function.py`, so keep both files in the same folder.
+> ℹ️ **Note:** `requirements.txt` lists six packages. Five are pinned to exact versions: `streamlit` (1.52.2), `langchain` (0.3.27), `langchain-community` (0.3.30), `langchain-google-genai` (2.1.12), and `sqlalchemy` (2.0.45). The sixth, `langsmith`, has no version pinned, and the app imports it directly to download the prompt template from LangChain Hub. Keep the pinned versions, because the app uses LangChain classes that newer major versions may move or remove. The database path is relative, so start the app from the project folder. `app.py` imports its helpers from `function.py`, so keep both files in the same folder.
 
 > 💡 **Tip:** A virtual environment is recommended to avoid dependency conflicts (`python -m venv venv`, then activate it before running `pip install`).
 
@@ -311,7 +317,7 @@ InsightSQL-ReAct-Engine/
     The demo uses a sample SQLite database named `dresses.db` that holds fashion data about dresses, in a table named `dresses`. The gallery questions use its `Style`, `Rating`, and `Recommendation` columns.
 
 * **Can I use my own database?**
-    Yes, as long as it is a SQLite file. Put it in the project folder and change the filename in `app.py` (line 191), as described in the setup.
+    Yes, as long as it is a SQLite file. Put it in the project folder and change the filename in `app.py` (around line 198, in the connection setup), as described in the setup.
 
 * **Why is the answer in a different language from my question?**
     The agent follows the **Language Preference** setting and not the language of the question. For example, a question in Indonesian is answered in English while English is selected. Change the setting to get answers in Indonesian.
@@ -348,18 +354,18 @@ This gallery shows the app in four screenshots, from the landing page to an answ
 
 ### 1. Landing Interface
 ![Home UI](assets/home_ui.png)
-This is the screen right after the app opens, before an API key is entered. The sidebar shows the **Page Configuration** section with an empty **Google API Key** field, the **Language Preference** drop-down set to English, the reset and **Connect to Database** buttons, and the collapsed **How To Use** and **FAQ** panels. The main area shows the title "InsightSQL: ReAct Agent Engine", the tagline "Beyond simple answers. Experience the logic.", and a short description of the ReAct architecture. Two yellow warnings follow. The first asks the user to enter the Google API Key, and the second says that the database is not connected and asks the user to click **Connect to Database**. The chat box already waits at the bottom with the hint "Ask a question about your data...".
+This is the screen right after the app opens, before an API key is entered. The sidebar shows the **Page Configuration** section with an empty **Google API Key** field, the **Language Preference** drop-down set to English, the **Clear Screen Only** button, the red **Full System Reset** button, the **Connect to Database** button, and the collapsed **How To Use** and **FAQ** panels. The main area shows the title "InsightSQL: ReAct Agent Engine", the tagline "Beyond simple answers. Experience the logic.", and a short description of the ReAct architecture. Two yellow warnings follow. The first asks the user to enter the Google API Key, and the second says that the database is not connected and asks the user to click **Connect to Database**. The chat box already waits at the bottom with the hint "Ask a question about your data...".
 
 ### 2. Intelligent SQL Execution
 ![Active Session](assets/used_ui.png)
-This screenshot shows the core experience. The API key and the language (English) are set in the sidebar, and the user asked the agent to analyze the customer satisfaction gap between the "Casual" and "Sexy" styles and to say which one is the "safer" purchase. Under the question, the tool cards show the agent's steps in order: `sql_db_list_tables`, `sql_db_schema` for the table `dresses`, and `sql_db_query`, whose title shows the start of the generated query and is cut off after 60 characters. "Complete!" cards appear between and after the tool cards. The start of the answer is visible below them, and the chat box waits at the bottom.
+This screenshot shows the core experience. The API key is entered (masked) and the language is set to English in the sidebar, above the **Clear Screen Only**, **Full System Reset**, and **Connect to Database** buttons. The user asked the agent to analyze the customer satisfaction gap between the "Casual" and "Sexy" styles and to say which one is the "safer" purchase. Under the question, the tool cards show the agent's steps in order: `sql_db_list_tables`, `sql_db_schema` for the table `dresses`, and `sql_db_query`, whose title shows the start of the generated query, `SELECT LOWER(Style) AS Style, COUNT(*) AS total_dresses, AVG...`, cut off after 60 characters. "Complete!" cards appear between and after the tool cards. The start of the answer is visible below them, and the chat box waits at the bottom.
 
 ### 3. Transparent Reasoning & Logic
 *The tool cards let the user inspect what the agent did. Below is an example of one question and the insight that the AI wrote from the result.*
 
 #### Step 1: Query & Process
 ![Query & Process](assets/question_process_example.png)
-This screenshot shows the user's question together with the cards of the agent: `sql_db_list_tables`, `sql_db_schema: dresses`, and `sql_db_query` with the beginning of the query, `SELECT Style, AVG(Rating) AS Average_Rating, SUM(Recommendat...`, separated by "Complete!" cards. It shows which tools were used and in which order. Opening a card shows the result that the tool returned.
+This screenshot shows the user's question together with the cards of the agent: `sql_db_list_tables`, `sql_db_schema: dresses`, and `sql_db_query` with the beginning of the query, `SELECT Style, AVG(Rating) AS Average_Rating, SUM(Recommendat...`, separated by "Complete!" cards. It shows which tools were used and in which order. Opening a card shows the result that the tool returned. This screenshot and the previous one come from two separate runs of the same question, so the agent wrote a different query each time. The model can choose a different query on each run, and the conclusion should still be supported by the data.
 
 <br>
 
@@ -381,7 +387,7 @@ This screenshot shows the full answer to the same question, written in English l
 * **The reasoning text is not on the screen.** The screen shows tool cards. The written Thought lines and the full SQL appear only in the terminal where Streamlit runs, and a card title shows only the first 60 characters of the tool input.
 * **No row limit in the prompt.** The prompt does not set a maximum number of rows for a query, so a query that returns many rows sends many rows to the model. Ask for a specific number of rows when the table is large.
 * **Read-only by design.** The database is opened in read-only mode, so the agent can read data but can never change it or save anything into it. If you remove `mode=ro&uri=true` from the connection address, only the prompt instruction protects your data.
-* **Database format and location.** The app is currently optimized for **SQLite (`.db`)** files only. The database file must reside in the same directory from which the app is started, because the path is relative. If the file is missing, the read-only connection fails and the app shows the "Operational Error. Is 'dresses.db' in the correct folder?" message. No empty database is created.
+* **Database format and location.** The app is currently optimized for **SQLite (`.db`)** files only. The database file must reside in the same directory from which the app is started, because the path is relative. If the file is missing, the app shows "Connection Failed: dresses.db was not found in the project folder." No empty database is created.
 * **Fixed settings.** The model name, the temperature, the prompt, and the database filename are set in the code and cannot be changed from the interface.
 * **Pinned LangChain version.** `ConversationSummaryMemory` and the agent classes used here are older LangChain interfaces. They work with the pinned versions, but newer major versions may change or remove them.
 * **Bring your own API key.** The app depends on the user's own Gemini key and its quota. Table definitions, sample rows, query results, and conversation summaries are sent to Google's API.
